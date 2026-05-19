@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>For You 🌷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,300;0,400;1,300;1,400&family=EB+Garamond:ital,wght@0,300;1,300&display=swap" rel="stylesheet">
+<style>
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   ROOT & RESET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --black:   #06040c;
+  --deep:    #0d0818;
+  --pink:    #f2a8cb;
+  --rose:    #e8729a;
+  --blush:   #fcd5e5;
+  --mist:    rgba(242,168,203,0.15);
+  --gold:    #f5d98b;
+  --white:   #fef6f9;
+  --dim:     rgba(254,246,249,0.45);
+  --glow1:   rgba(242,168,203,0.22);
+  --glow2:   rgba(232,114,154,0.14);
+}
+
+html { height:100%; }
+
+body {
+  min-height:100%;
+  background: var(--black);
+  font-family: 'Playfair Display', Georgia, serif;
+  color: var(--white);
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CURSOR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#cursor {
+  position: fixed; z-index: 9000;
+  width: 10px; height: 10px;
+  background: var(--pink);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%,-50%);
+  box-shadow: 0 0 12px 4px rgba(242,168,203,0.5);
+  transition: width .2s, height .2s, background .2s;
+  mix-blend-mode: screen;
+}
+#cursor-aura {
+  position: fixed; z-index: 8999;
+  width: 44px; height: 44px;
+  border: 1px solid rgba(242,168,203,0.25);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%,-50%);
+  transition: width .35s ease, height .35s ease;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CANVAS (stars + petals)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#canvas {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   VIGNETTE / AMBIENT GLOW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#ambience {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 110%, rgba(232,114,154,0.18) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 50% -5%,  rgba(242,168,203,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 55%, rgba(6,4,12,0.7) 100%);
+  transition: opacity 3s ease;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SCREEN WRAPPER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#stage {
+  position: relative; z-index: 10;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 2rem 1.5rem 5rem;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   OPENING LINES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#opening {
+  text-align: center;
+  margin-bottom: clamp(2rem, 5vw, 4rem);
+}
+#line1 {
+  font-size: clamp(1.5rem, 5vw, 2.6rem);
+  font-weight: 300; font-style: italic;
+  color: var(--white);
+  opacity: 0;
+  transform: translateY(22px);
+  animation: riseIn 1.6s cubic-bezier(.22,1,.36,1) forwards 0.8s;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 60px rgba(242,168,203,0.25);
+}
+#line2 {
+  font-size: clamp(0.82rem, 2.2vw, 1rem);
+  font-family: 'EB Garamond', serif;
+  font-style: italic; font-weight: 300;
+  color: var(--pink);
+  letter-spacing: 0.12em;
+  opacity: 0;
+  transform: translateY(14px);
+  animation: riseIn 1.4s cubic-bezier(.22,1,.36,1) forwards 2s;
+  margin-top: 0.7rem;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   BOUQUET SCENE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#bouquet-scene {
+  position: relative;
+  width: min(600px, 96vw);
+  opacity: 0;
+  transform: translateY(30px) scale(0.96);
+  animation: riseIn 2.2s cubic-bezier(.22,1,.36,1) forwards 2.8s;
+}
+
+/* The large SVG bouquet */
+#bouquet-svg-wrap {
+  width: 100%;
+  filter:
+    drop-shadow(0 0 40px rgba(232,114,154,0.35))
+    drop-shadow(0 0 80px rgba(242,168,203,0.15));
+  animation: breathe 6s ease-in-out infinite 5s;
+  transform-origin: center bottom;
+}
+
+@keyframes breathe {
+  0%,100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-10px) scale(1.012); }
+}
+
+/* Sparkle dots overlaid on bouquet */
+.sparkle {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--blush);
+  pointer-events: none;
+  animation: sparklePulse var(--dur,2.4s) ease-in-out infinite var(--del,0s);
+}
+@keyframes sparklePulse {
+  0%,100% { opacity:0; transform:scale(0.4); }
+  50%     { opacity:1; transform:scale(1); }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MESSAGE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#message-wrap {
+  text-align: center;
+  margin-top: clamp(2rem, 4vw, 3rem);
+  max-width: 520px;
+  opacity: 0;
+  animation: riseIn 1.8s cubic-bezier(.22,1,.36,1) forwards 5.5s;
+}
+#message-main {
+  font-size: clamp(1.05rem, 3vw, 1.55rem);
+  font-weight: 300; font-style: italic;
+  line-height: 1.85;
+  color: var(--white);
+  text-shadow: 0 0 50px rgba(242,168,203,0.2);
+  letter-spacing: 0.01em;
+}
+#message-main em { color: var(--pink); font-style: normal; }
+#message-sub {
+  margin-top: 1.4rem;
+  font-family: 'EB Garamond', serif;
+  font-style: italic; font-weight: 300;
+  font-size: clamp(0.78rem, 2vw, 0.92rem);
+  color: var(--dim);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#tulip-emoji {
+  display: block;
+  margin-top: 1.6rem;
+  font-size: 1.8rem;
+  opacity: 0;
+  animation: heartbeat 1.8s cubic-bezier(.22,1,.36,1) forwards 7.2s;
+}
+
+@keyframes heartbeat {
+  0%   { opacity:0; transform:scale(0.5); }
+  60%  { transform:scale(1.25); }
+  80%  { transform:scale(0.92); }
+  100% { opacity:1; transform:scale(1); }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MUSIC BUTTON
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#music-btn {
+  position: fixed;
+  bottom: 1.6rem; right: 1.6rem;
+  z-index: 500;
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  background: rgba(242,168,203,0.07);
+  border: 1px solid rgba(242,168,203,0.2);
+  color: var(--pink);
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(8px);
+  transition: background .25s, box-shadow .25s, border-color .25s;
+  opacity: 0;
+  animation: fadeIn 1s ease forwards 6s;
+}
+#music-btn:hover {
+  background: rgba(242,168,203,0.15);
+  border-color: rgba(242,168,203,0.5);
+  box-shadow: 0 0 24px rgba(242,168,203,0.2);
+}
+#music-btn.playing { border-color: rgba(242,168,203,0.55); box-shadow: 0 0 20px rgba(242,168,203,0.22); }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   KEYFRAMES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+@keyframes riseIn {
+  to { opacity:1; transform:none; }
+}
+@keyframes fadeIn {
+  to { opacity:1; }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   GRAIN OVERLAY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#grain {
+  position: fixed; inset:0; z-index: 2;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   PETAL LAYER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+#petals-layer {
+  position: fixed; inset:0; z-index:3; pointer-events:none; overflow:hidden;
+}
+.fp {
+  position:absolute; top:-30px; border-radius:50% 50% 40% 40%;
+  opacity:0;
+  animation: fallPetal linear infinite;
+}
+@keyframes fallPetal {
+  0%   { transform: translateY(0) rotate(0deg) scale(0.8);   opacity:0; }
+  8%   { opacity: 0.7; }
+  90%  { opacity: 0.4; }
+  100% { transform: translateY(110vh) rotate(520deg) scale(1); opacity:0; }
+}
+
+</style>
+</head>
+<body>
+
+<!-- cursor -->
+<div id="cursor"></div>
+<div id="cursor-aura"></div>
+
+<!-- canvas (stars + sparkle bg) -->
+<canvas id="canvas"></canvas>
+
+<!-- ambient glow -->
+<div id="ambience"></div>
+
+<!-- film grain -->
+<div id="grain"></div>
+
+<!-- falling petals layer -->
+<div id="petals-layer"></div>
+
+<!-- music button -->
+<button id="music-btn" title="Toggle music" aria-label="Toggle music">♪</button>
+
+<!-- ══ MAIN STAGE ══ -->
+<div id="stage">
+
+  <!-- Opening lines -->
+  <div id="opening">
+    <p id="line1">I made you flowers…</p>
+    <p id="line2">the kind that never fade</p>
+  </div>
+
+  <!-- Bouquet -->
+  <div id="bouquet-scene">
+    <div id="bouquet-svg-wrap">
+      <!-- FULL SVG BOUQUET -->
+      <svg viewBox="0 0 600 680" xmlns="http://www.w3.org/2000/svg" aria-label="A bouquet of tulips">
+        <defs>
+
+          <!-- GRADIENTS for petals -->
+          <radialGradient id="pg1" cx="38%" cy="25%" r="65%">
+            <stop offset="0%" stop-color="#fce4ef"/>
+            <stop offset="55%" stop-color="#f2a8cb"/>
+            <stop offset="100%" stop-color="#c0607e"/>
+          </radialGradient>
+          <radialGradient id="pg2" cx="38%" cy="25%" r="65%">
+            <stop offset="0%" stop-color="#fcd5e5"/>
+            <stop offset="55%" stop-color="#e87aaa"/>
+            <stop offset="100%" stop-color="#a04068"/>
+          </radialGradient>
+          <radialGradient id="pg3" cx="38%" cy="25%" r="65%">
+            <stop offset="0%" stop-color="#f9c5d8"/>
+            <stop offset="55%" stop-color="#de608e"/>
+            <stop offset="100%" stop-color="#8e3058"/>
+          </radialGradient>
+          <radialGradient id="pg4" cx="38%" cy="25%" r="65%">
+            <stop offset="0%" stop-color="#fff0f5"/>
+            <stop offset="55%" stop-color="#f8c0d8"/>
+            <stop offset="100%" stop-color="#d07098"/>
+          </radialGradient>
+          <radialGradient id="pg5" cx="38%" cy="25%" r="65%">
+            <stop offset="0%" stop-color="#ffe0ee"/>
+            <stop offset="55%" stop-color="#f090b8"/>
+            <stop offset="100%" stop-color="#b04070"/>
+          </radialGradient>
+          <radialGradient id="pgD" cx="38%" cy="25%" r="65%">
+            <stop offset="0%" stop-color="#ffe8f5"/>
+            <stop offset="55%" stop-color="#ffb0d4"/>
+            <stop offset="100%" stop-color="#cc80a8"/>
+          </radialGradient>
+
+          <!-- STEM gradient -->
+          <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5cba70"/>
+            <stop offset="100%" stop-color="#2d7a40"/>
+          </linearGradient>
+
+          <!-- LEAF gradient -->
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#72d688"/>
+            <stop offset="100%" stop-color="#2a6835"/>
+          </linearGradient>
+
+          <!-- RIBBON gradient -->
+          <linearGradient id="rg" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#f2a8cb"/>
+            <stop offset="50%" stop-color="#fce4ef"/>
+            <stop offset="100%" stop-color="#e8729a"/>
+          </linearGradient>
+
+          <!-- GLOW filter -->
+          <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="softglow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+
+        </defs>
+
+        <!-- ═══ WRAP BASE / RIBBON ═══ -->
+        <!-- Tissue wrap -->
+        <path d="M210 560 Q270 540 300 530 Q330 540 390 560 L400 680 L200 680 Z" fill="#1a0e1a" opacity="0.6"/>
+        <path d="M215 558 Q270 538 300 528 Q332 538 385 558 L393 620 Q300 600 207 620 Z" fill="none" stroke="rgba(242,168,203,0.18)" stroke-width="1"/>
+
+        <!-- Ribbon band -->
+        <path d="M222 580 Q300 565 378 580 L382 598 Q300 583 218 598 Z" fill="url(#rg)" opacity="0.85"/>
+
+        <!-- Ribbon bow left loop -->
+        <path d="M260 578 Q235 555 215 570 Q220 590 248 585 Z" fill="url(#rg)" opacity="0.9"/>
+        <!-- Ribbon bow right loop -->
+        <path d="M340 578 Q365 555 385 570 Q380 590 352 585 Z" fill="url(#rg)" opacity="0.9"/>
+        <!-- Ribbon bow knot -->
+        <ellipse cx="300" cy="578" rx="14" ry="10" fill="#fce4ef" opacity="0.9"/>
+        <!-- Ribbon tails -->
+        <path d="M290 585 Q275 610 265 630" fill="none" stroke="url(#rg)" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+        <path d="M310 585 Q325 610 335 630" fill="none" stroke="url(#rg)" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+
+        <!-- ═══ STEMS ═══ -->
+        <!-- Back stems (behind) -->
+        <path d="M300 540 Q296 460 280 360" stroke="url(#sg)" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+        <path d="M300 538 Q304 455 320 350" stroke="url(#sg)" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+        <path d="M298 542 Q285 470 260 370" stroke="url(#sg)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.6"/>
+        <path d="M302 542 Q315 470 340 370" stroke="url(#sg)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.6"/>
+
+        <!-- Front stems -->
+        <path d="M296 545 Q290 490 275 420" stroke="url(#sg)" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M300 546 Q300 492 300 430" stroke="url(#sg)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+        <path d="M304 545 Q310 490 325 420" stroke="url(#sg)" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <!-- Side stems -->
+        <path d="M292 548 Q268 505 240 450" stroke="url(#sg)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M308 548 Q332 505 360 450" stroke="url(#sg)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+
+        <!-- ═══ LEAVES ═══ -->
+        <!-- Left leaves -->
+        <path d="M275 480 Q240 465 230 440 Q255 435 272 462 Z" fill="url(#lg)" opacity="0.88"/>
+        <path d="M268 510 Q225 500 215 475 Q245 468 265 495 Z" fill="url(#lg)" opacity="0.75"/>
+        <!-- Right leaves -->
+        <path d="M325 480 Q360 465 370 440 Q345 435 328 462 Z" fill="url(#lg)" opacity="0.88"/>
+        <path d="M332 510 Q375 500 385 475 Q355 468 335 495 Z" fill="url(#lg)" opacity="0.75"/>
+        <!-- Center leaf -->
+        <path d="M298 500 Q282 480 285 455 Q300 460 302 485 Z" fill="url(#lg)" opacity="0.7"/>
+
+        <!-- ═══ TULIPS (back row) ═══ -->
+
+        <!-- Back-far-left tulip -->
+        <g transform="translate(222,255) rotate(-14)" filter="url(#glow)" opacity="0.82">
+          <ellipse cx="0" cy="18" rx="14" ry="22" fill="url(#pg3)"/>
+          <ellipse cx="-9" cy="10" rx="10" ry="19" fill="url(#pg3)"/>
+          <ellipse cx="9" cy="10" rx="10" ry="19" fill="url(#pg3)"/>
+          <ellipse cx="0" cy="6" rx="8" ry="16" fill="url(#pg4)" opacity="0.9"/>
+          <path d="M-4 2 Q0 -8 4 2" fill="url(#pg4)" opacity="0.7"/>
+        </g>
+
+        <!-- Back-far-right tulip -->
+        <g transform="translate(378,265) rotate(15)" filter="url(#glow)" opacity="0.82">
+          <ellipse cx="0" cy="18" rx="14" ry="22" fill="url(#pg2)"/>
+          <ellipse cx="-9" cy="10" rx="10" ry="19" fill="url(#pg2)"/>
+          <ellipse cx="9" cy="10" rx="10" ry="19" fill="url(#pg2)"/>
+          <ellipse cx="0" cy="6" rx="8" ry="16" fill="url(#pg5)" opacity="0.9"/>
+          <path d="M-4 2 Q0 -8 4 2" fill="url(#pg5)" opacity="0.7"/>
+        </g>
+
+        <!-- Back-mid-left tulip -->
+        <g transform="translate(258,225) rotate(-7)" filter="url(#glow)" opacity="0.88">
+          <ellipse cx="0" cy="20" rx="15" ry="26" fill="url(#pg1)"/>
+          <ellipse cx="-10" cy="10" rx="11" ry="22" fill="url(#pg1)"/>
+          <ellipse cx="10" cy="10" rx="11" ry="22" fill="url(#pg1)"/>
+          <ellipse cx="0" cy="5" rx="9" ry="18" fill="url(#pgD)" opacity="0.9"/>
+          <path d="M-5 0 Q0 -10 5 0" fill="url(#pgD)" opacity="0.65"/>
+        </g>
+
+        <!-- Back-mid-right tulip -->
+        <g transform="translate(342,235) rotate(8)" filter="url(#glow)" opacity="0.88">
+          <ellipse cx="0" cy="20" rx="15" ry="26" fill="url(#pg5)"/>
+          <ellipse cx="-10" cy="10" rx="11" ry="22" fill="url(#pg5)"/>
+          <ellipse cx="10" cy="10" rx="11" ry="22" fill="url(#pg5)"/>
+          <ellipse cx="0" cy="5" rx="9" ry="18" fill="url(#pg1)" opacity="0.9"/>
+          <path d="M-5 0 Q0 -10 5 0" fill="url(#pg1)" opacity="0.65"/>
+        </g>
+
+        <!-- ═══ TULIPS (front row) ═══ -->
+
+        <!-- Front-left -->
+        <g transform="translate(237,350) rotate(-9)" filter="url(#softglow)">
+          <ellipse cx="0" cy="22" rx="17" ry="30" fill="url(#pg2)"/>
+          <ellipse cx="-12" cy="10" rx="13" ry="26" fill="url(#pg2)"/>
+          <ellipse cx="12" cy="10" rx="13" ry="26" fill="url(#pg2)"/>
+          <ellipse cx="0" cy="4" rx="11" ry="22" fill="url(#pgD)"/>
+          <ellipse cx="-4" cy="-2" rx="6" ry="12" fill="#fce4ef" opacity="0.55"/>
+          <path d="M-6 -2 Q0 -14 6 -2" fill="#fce4ef" opacity="0.4"/>
+        </g>
+
+        <!-- Front-right -->
+        <g transform="translate(363,355) rotate(10)" filter="url(#softglow)">
+          <ellipse cx="0" cy="22" rx="17" ry="30" fill="url(#pg3)"/>
+          <ellipse cx="-12" cy="10" rx="13" ry="26" fill="url(#pg3)"/>
+          <ellipse cx="12" cy="10" rx="13" ry="26" fill="url(#pg3)"/>
+          <ellipse cx="0" cy="4" rx="11" ry="22" fill="url(#pg1)"/>
+          <ellipse cx="-4" cy="-2" rx="6" ry="12" fill="#fce4ef" opacity="0.55"/>
+          <path d="M-6 -2 Q0 -14 6 -2" fill="#fce4ef" opacity="0.4"/>
+        </g>
+
+        <!-- Front-center-left -->
+        <g transform="translate(272,320) rotate(-3)" filter="url(#softglow)">
+          <ellipse cx="0" cy="24" rx="18" ry="33" fill="url(#pg1)"/>
+          <ellipse cx="-13" cy="12" rx="14" ry="28" fill="url(#pg1)"/>
+          <ellipse cx="13" cy="12" rx="14" ry="28" fill="url(#pg1)"/>
+          <ellipse cx="0" cy="4" rx="12" ry="24" fill="url(#pgD)"/>
+          <ellipse cx="-5" cy="-2" rx="7" ry="14" fill="#fff0f8" opacity="0.5"/>
+          <path d="M-7 -2 Q0 -16 7 -2" fill="#fff0f8" opacity="0.35"/>
+        </g>
+
+        <!-- Front-center-right -->
+        <g transform="translate(328,310) rotate(4)" filter="url(#softglow)">
+          <ellipse cx="0" cy="24" rx="18" ry="33" fill="url(#pg5)"/>
+          <ellipse cx="-13" cy="12" rx="14" ry="28" fill="url(#pg5)"/>
+          <ellipse cx="13" cy="12" rx="14" ry="28" fill="url(#pg5)"/>
+          <ellipse cx="0" cy="4" rx="12" ry="24" fill="url(#pg2)"/>
+          <ellipse cx="-5" cy="-2" rx="7" ry="14" fill="#fff0f8" opacity="0.5"/>
+          <path d="M-7 -2 Q0 -16 7 -2" fill="#fff0f8" opacity="0.35"/>
+        </g>
+
+        <!-- ═══ CENTER HERO TULIP ═══ -->
+        <g transform="translate(300,270)" filter="url(#softglow)">
+          <!-- glow halo -->
+          <ellipse cx="0" cy="30" rx="32" ry="42" fill="rgba(242,168,203,0.12)"/>
+          <!-- main petals -->
+          <ellipse cx="0" cy="26" rx="20" ry="38" fill="url(#pg2)"/>
+          <ellipse cx="-15" cy="12" rx="15.5" ry="33" fill="url(#pg1)"/>
+          <ellipse cx="15" cy="12" rx="15.5" ry="33" fill="url(#pg1)"/>
+          <!-- inner cup -->
+          <ellipse cx="0" cy="4" rx="14" ry="28" fill="url(#pgD)"/>
+          <!-- highlight -->
+          <ellipse cx="-5" cy="-4" rx="8" ry="17" fill="#fff5f9" opacity="0.55"/>
+          <path d="M-8 -4 Q0 -20 8 -4" fill="#fff5f9" opacity="0.4"/>
+          <!-- tip shine -->
+          <ellipse cx="0" cy="-26" rx="5" ry="3" fill="white" opacity="0.35"/>
+        </g>
+
+        <!-- ═══ BABY BUD (back-center) ═══ -->
+        <g transform="translate(300,180) rotate(2)" opacity="0.75">
+          <ellipse cx="0" cy="10" rx="8" ry="14" fill="url(#pg4)"/>
+          <ellipse cx="-5" cy="5" rx="6" ry="11" fill="url(#pg4)"/>
+          <ellipse cx="5" cy="5" rx="6" ry="11" fill="url(#pg4)"/>
+          <ellipse cx="0" cy="2" rx="5" ry="9" fill="url(#pgD)" opacity="0.8"/>
+        </g>
+
+        <!-- ═══ AMBIENT GLOW OVERLAY on flowers ═══ -->
+        <ellipse cx="300" cy="340" rx="160" ry="200" fill="rgba(232,114,154,0.04)" filter="url(#softglow)"/>
+
+      </svg>
+    </div>
+
+    <!-- Sparkle dots -->
+    <div class="sparkle" style="width:5px;height:5px;top:12%;left:18%;--dur:3.1s;--del:0.2s;box-shadow:0 0 6px 3px rgba(252,228,239,0.6)"></div>
+    <div class="sparkle" style="width:4px;height:4px;top:8%;left:55%;--dur:2.6s;--del:1.1s;box-shadow:0 0 5px 2px rgba(242,168,203,0.7)"></div>
+    <div class="sparkle" style="width:6px;height:6px;top:20%;left:78%;--dur:3.4s;--del:0.6s;box-shadow:0 0 8px 4px rgba(248,192,216,0.5)"></div>
+    <div class="sparkle" style="width:3px;height:3px;top:5%;left:38%;--dur:2.2s;--del:1.8s;box-shadow:0 0 5px 2px rgba(255,255,255,0.6)"></div>
+    <div class="sparkle" style="width:5px;height:5px;top:28%;left:8%;--dur:3.8s;--del:0.9s;box-shadow:0 0 7px 3px rgba(242,168,203,0.5)"></div>
+    <div class="sparkle" style="width:4px;height:4px;top:30%;left:90%;--dur:2.9s;--del:1.5s;box-shadow:0 0 6px 3px rgba(252,228,239,0.6)"></div>
+    <div class="sparkle" style="width:3px;height:3px;top:50%;left:3%;--dur:3.2s;--del:2.1s;box-shadow:0 0 5px 2px rgba(242,168,203,0.4)"></div>
+    <div class="sparkle" style="width:5px;height:5px;top:48%;left:95%;--dur:2.7s;--del:0.4s;box-shadow:0 0 7px 3px rgba(248,192,216,0.5)"></div>
+  </div>
+
+  <!-- Message -->
+  <div id="message-wrap">
+    <p id="message-main">
+      "Real flowers fade with time.<br>
+      But these were <em>written into existence</em><br>
+      for someone truly special."
+    </p>
+    <p id="message-sub">a bouquet made from code, for you</p>
+    <span id="tulip-emoji">🌷</span>
+  </div>
+
+</div><!-- /stage -->
+
+<script>
+/* ════════════════════════════════
+   CURSOR
+════════════════════════════════ */
+const cur = document.getElementById('cursor');
+const aura = document.getElementById('cursor-aura');
+let mx=window.innerWidth/2, my=window.innerHeight/2;
+let ax=mx, ay=my;
+document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; });
+(function tickCursor(){
+  cur.style.left  = mx+'px'; cur.style.top  = my+'px';
+  ax += (mx-ax)*0.13; ay += (my-ay)*0.13;
+  aura.style.left = ax+'px'; aura.style.top = ay+'px';
+  requestAnimationFrame(tickCursor);
+})();
+
+/* ════════════════════════════════
+   CANVAS — STARS + DUST
+════════════════════════════════ */
+const cv = document.getElementById('canvas');
+const cx2 = cv.getContext('2d');
+let W, H;
+const stars = [], dust = [];
+function resize(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
+resize(); addEventListener('resize', resize);
+
+// Stars
+for(let i=0;i<180;i++) stars.push({
+  x:Math.random()*3000, y:Math.random()*2000,
+  r:Math.random()*1.1+0.2,
+  a:Math.random()*0.55+0.1,
+  da:( Math.random()-.5)*0.004,
+  vx:(Math.random()-.5)*.06, vy:(Math.random()-.5)*.06,
+  hue: Math.random()>0.6?320:Math.random()>0.5?0:60
+});
+
+// Dust motes
+for(let i=0;i<40;i++) dust.push({
+  x:Math.random()*3000, y:Math.random()*2000,
+  r:Math.random()*2.4+0.8,
+  a:0, ta:Math.random()*0.3+0.05,
+  vx:(Math.random()-.5)*.25, vy:(Math.random()-.5)*.25,
+  phase:Math.random()*Math.PI*2
+});
+
+let t=0;
+(function loop(){
+  cx2.clearRect(0,0,W,H);
+  t+=0.016;
+  stars.forEach(s=>{
+    s.x+=s.vx; s.y+=s.vy; s.a+=s.da;
+    if(s.a<0.05){s.a=0.05;s.da=Math.abs(s.da);}
+    if(s.a>0.7) {s.a=0.7; s.da=-Math.abs(s.da);}
+    if(s.x<0)s.x=W; if(s.x>W)s.x=0;
+    if(s.y<0)s.y=H; if(s.y>H)s.y=0;
+    cx2.save();
+    cx2.globalAlpha=s.a;
+    cx2.shadowColor=`hsl(${s.hue},70%,85%)`;
+    cx2.shadowBlur=4;
+    cx2.fillStyle=`hsl(${s.hue},60%,92%)`;
+    cx2.beginPath(); cx2.arc(s.x,s.y,s.r,0,Math.PI*2); cx2.fill();
+    cx2.restore();
+  });
+  dust.forEach(d=>{
+    d.x+=d.vx+Math.sin(t*.4+d.phase)*.18;
+    d.y+=d.vy+Math.cos(t*.3+d.phase)*.12;
+    d.a+=(d.ta-d.a)*0.02;
+    if(d.x<0)d.x=W; if(d.x>W)d.x=0;
+    if(d.y<0)d.y=H; if(d.y>H)d.y=0;
+    cx2.save();
+    cx2.globalAlpha=d.a;
+    const grad=cx2.createRadialGradient(d.x,d.y,0,d.x,d.y,d.r*3);
+    grad.addColorStop(0,'rgba(242,168,203,0.8)');
+    grad.addColorStop(1,'rgba(242,168,203,0)');
+    cx2.fillStyle=grad;
+    cx2.beginPath(); cx2.arc(d.x,d.y,d.r*3,0,Math.PI*2); cx2.fill();
+    cx2.restore();
+  });
+  requestAnimationFrame(loop);
+})();
+
+/* ════════════════════════════════
+   FALLING PETALS
+════════════════════════════════ */
+const petalLayer = document.getElementById('petals-layer');
+const PETAL_COLORS = [
+  'rgba(242,168,203,0.65)','rgba(252,228,239,0.55)',
+  'rgba(232,114,154,0.5)','rgba(248,192,216,0.6)',
+  'rgba(255,220,240,0.45)'
+];
+
+function spawnPetal(){
+  if(petalLayer.children.length > 28) return;
+  const el = document.createElement('div');
+  el.className='fp';
+  const sz = 8+Math.random()*14;
+  const dur = 8+Math.random()*12;
+  el.style.cssText=`
+    left:${Math.random()*105-3}%;
+    width:${sz}px; height:${sz*0.55}px;
+    background:${PETAL_COLORS[Math.floor(Math.random()*PETAL_COLORS.length)]};
+    animation-duration:${dur}s;
+    animation-delay:${Math.random()*3}s;
+    transform-origin:center;
+    border-radius:${40+Math.random()*30}% ${40+Math.random()*30}% ${30+Math.random()*25}% ${30+Math.random()*25}%;
+    box-shadow:0 0 6px 2px rgba(242,168,203,0.2);
+  `;
+  petalLayer.appendChild(el);
+  setTimeout(()=>el.remove(),(dur+4)*1000);
+}
+setInterval(spawnPetal, 1100);
+for(let i=0;i<10;i++) setTimeout(spawnPetal, i*320);
+
+/* ════════════════════════════════
+   AUDIO — generative ambient piano
+════════════════════════════════ */
+let audioCtx=null, playing=false, nodes={}, melTimer=null, melIdx=0;
+const SCALE = [261.63,293.66,329.63,349.23,392,440,493.88,523.25,587.33,659.25];
+const PROG  = [0,2,4,5,7,9,7,5,4,2,0,4,7,9,7,4]; // gentle modal melody indices
+
+function ensureCtx(){ if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)(); }
+
+function playNote(freq,when,dur=1.0,vol=0.06,type='sine'){
+  if(!playing) return;
+  const o=audioCtx.createOscillator();
+  const g=audioCtx.createGain();
+  const f=audioCtx.createBiquadFilter();
+  f.type='lowpass'; f.frequency.value=1000;
+  o.type=type; o.frequency.value=freq;
+  o.connect(f); f.connect(g); g.connect(audioCtx.destination);
+  g.gain.setValueAtTime(0,when);
+  g.gain.linearRampToValueAtTime(vol,when+0.08);
+  g.gain.exponentialRampToValueAtTime(0.001,when+dur);
+  o.start(when); o.stop(when+dur+0.1);
+}
+
+function startMusic(){
+  playing=true;
+  // Drone
+  ['drone0','drone1','drone2'].forEach((k,i)=>{
+    const freq=[130.81,196,261.63][i];
+    const o=audioCtx.createOscillator();
+    const g=audioCtx.createGain();
+    const f=audioCtx.createBiquadFilter();
+    f.type='lowpass'; f.frequency.value=500;
+    o.type='sine'; o.frequency.value=freq;
+    o.connect(f); f.connect(g); g.connect(audioCtx.destination);
+    g.gain.value=0.022;
+    o.start(); nodes[k]=o;
+  });
+
+  // Melody
+  function nextNote(){
+    if(!playing) return;
+    const idx=PROG[melIdx%PROG.length];
+    const f=SCALE[idx];
+    const when=audioCtx.currentTime;
+    playNote(f,when,1.2,0.065);
+    if(Math.random()>.55) playNote(f*2,when+0.01,0.8,0.028);
+    melIdx++;
+    melTimer=setTimeout(nextNote, 760+Math.random()*400);
+  }
+  nextNote();
+
+  // Soft high notes
+  function highNote(){
+    if(!playing) return;
+    const f=SCALE[Math.floor(Math.random()*SCALE.length)]*2;
+    playNote(f,audioCtx.currentTime,0.7,0.035);
+    setTimeout(highNote,2200+Math.random()*1800);
+  }
+  setTimeout(highNote,900);
+}
+
+function stopMusic(){
+  playing=false;
+  if(melTimer) clearTimeout(melTimer);
+  Object.values(nodes).forEach(n=>{try{n.stop();}catch(e){}});
+  nodes={};
+}
+
+const musicBtn=document.getElementById('music-btn');
+musicBtn.addEventListener('click',()=>{
+  ensureCtx();
+  if(playing){ stopMusic(); musicBtn.textContent='♪'; musicBtn.classList.remove('playing'); }
+  else { startMusic(); musicBtn.textContent='♫'; musicBtn.classList.add('playing'); }
+});
+
+/* ════════════════════════════════
+   BOUQUET GLOW on cursor proximity
+════════════════════════════════ */
+const bouqWrap=document.getElementById('bouquet-svg-wrap');
+document.addEventListener('mousemove',e=>{
+  const r=bouqWrap.getBoundingClientRect();
+  const cx=r.left+r.width/2, cy=r.top+r.height/2;
+  const d=Math.hypot(e.clientX-cx,e.clientY-cy);
+  const maxD=350;
+  const intensity=Math.max(0,1-d/maxD);
+  bouqWrap.style.filter=`
+    drop-shadow(0 0 ${30+intensity*40}px rgba(232,114,154,${0.25+intensity*0.3}))
+    drop-shadow(0 0 ${70+intensity*60}px rgba(242,168,203,${0.1+intensity*0.18}))
+  `;
+});
+
+/* ════════════════════════════════
+   AUTO-START MUSIC on first interaction
+════════════════════════════════ */
+document.addEventListener('click',()=>{
+  if(!audioCtx && !playing){
+    ensureCtx(); startMusic();
+    musicBtn.textContent='♫'; musicBtn.classList.add('playing');
+  }
+},{once:true});
+document.addEventListener('touchstart',()=>{
+  if(!audioCtx && !playing){
+    ensureCtx(); startMusic();
+    musicBtn.textContent='♫'; musicBtn.classList.add('playing');
+  }
+},{once:true});
+</script>
+</body>
+</html>
